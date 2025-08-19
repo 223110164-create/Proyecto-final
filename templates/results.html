@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>Resultados de la Simulación</h1>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Gráfica de la Solución</h2>
+            <div class="chart-container">
+                <canvas id="solutionChart"></canvas>
+            </div>
+        </div>
+        
+        {% if comparacion %}
+        <div class="card">
+            <h2>Comparación de Métodos</h2>
+            <div class="chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+            <div class="method-info">
+                <h3>Análisis de Error</h3>
+                <p>Error máximo (Euler Mejorado): {{ error_euler }}</p>
+                <p>Error máximo (Runge-Kutta 4): {{ error_rk4 }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="card">
+        <h2>Tabla de Resultados - {{ metodo_nombre }}</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>t</th>
+                    <th>y</th>
+                    {% if error_calculado %}
+                    <th>Error</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for t, y in resultados %}
+                <tr>
+                    <td>{{ "%.4f"|format(t) }}</td>
+                    <td>{{ "%.6f"|format(y) }}</td>
+                    {% if error_calculado %}
+                    <td>{{ "%.6f"|format(errores[loop.index0]) }}</td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if comparacion %}
+    <div class="card">
+        <h2>Tabla de Resultados - Comparación</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>t</th>
+                    <th>Euler Mejorado</th>
+                    <th>Runge-Kutta 4</th>
+                    <th>Diferencia</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t, y_euler, y_rk4 in comparacion_datos %}
+                <tr>
+                    <td>{{ "%.4f"|format(t) }}</td>
+                    <td>{{ "%.6f"|format(y_euler) }}</td>
+                    <td>{{ "%.6f"|format(y_rk4) }}</td>
+                    <td>{{ "%.6f"|format(y_rk4 - y_euler) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    
+    <div class="container">
+        <div class="card">
+            <h2>Información del Método</h2>
+            {% if metodo == "euler" %}
+            <div class="method-info">
+                <h3>Método de Euler Mejorado</h3>
+                <p>El método de Euler mejorado es un método de segundo orden para resolver ecuaciones diferenciales ordinarias.</p>
+                <p>Fórmula: y<sub>n+1</sub> = y<sub>n</sub> + (h/2)(k<sub>1</sub> + k<sub>2</sub>)</p>
+            </div>
+            {% elif metodo == "rk4" %}
+            <div class="method-info">
+                <h3>Método de Runge-Kutta de 4to orden</h3>
+                <p>El método de Runge-Kutta de cuarto orden es uno de los métodos más utilizados para resolver ecuaciones diferenciales ordinarias debido a su precisión.</p>
+                <p>Fórmula: y<sub>n+1</sub> = y<sub>n</sub> + (h/6)(k<sub>1</sub> + 2k<sub>2</sub> + 2k<sub>3</sub> + k<sub>4</sub>)</p>
+            </div>
+            {% else %}
+            <div class="method-info">
+                <h3>Comparación de Métodos</h3>
+                <p>Se han aplicado ambos métodos (Euler Mejorado y Runge-Kutta 4) para resolver la ecuación diferencial.</p>
+                <p>La comparación muestra las diferencias en precisión entre ambos métodos.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="card">
+            <h2>Parámetros Utilizados</h2>
+            <ul>
+                <li><strong>Ecuación:</strong> {{ ecuacion_texto }}</li>
+                <li><strong>Condición inicial (y0):</strong> {{ y0 }}</li>
+                <li><strong>Intervalo:</strong> [{{ t0 }}, {{ tf }}]</li>
+                <li><strong>Paso (h):</strong> {{ h }}</li>
+            </ul>
+            <a href="/" class="btn">Volver al inicio</a>
+        </div>
+    </div>
+    
+    <script>
+        // Datos para los gráficos
+        const tiempos = [{% for t, y in resultados %}{{ t }}{% if not loop.last %}, {% endif %}{% endfor %}];
+        const valores = [{% for t, y in resultados %}{{ y }}{% if not loop.last %}, {% endif %}{% endfor %}];
+        
+        // Configuración del gráfico de solución
+        const ctx = document.getElementById('solutionChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: tiempos,
+                datasets: [{
+                    label: '{{ metodo_nombre }}',
+                    data: valores,
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Solución de la EDO'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `y(${context.parsed.x.toFixed(4)}) = ${context.parsed.y.toFixed(6)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 't'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'y(t)'
+                        }
+                    }
+                }
+            }
+        });
+        
+        {% if comparacion %}
+        // Datos para la comparación
+        const tiemposComp = [{% for t, y_euler, y_rk4 in comparacion_datos %}{{ t }}{% if not loop.last %}, {% endif %}{% endfor %}];
+        const valoresEuler = [{% for t, y_euler, y_rk4 in comparacion_datos %}{{ y_euler }}{% if not loop.last %}, {% endif %}{% endfor %}];
+        const valoresRK4 = [{% for t, y_euler, y_rk4 in comparacion_datos %}{{ y_rk4 }}{% if not loop.last %}, {% endif %}{% endfor %}];
+        
+        // Configuración del gráfico de comparación
+        const ctxComp = document.getElementById('comparisonChart').getContext('2d');
+        new Chart(ctxComp, {
+            type: 'line',
+            data: {
+                labels: tiemposComp,
+                datasets: [{
+                    label: 'Euler Mejorado',
+                    data: valoresEuler,
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    borderWidth: 2,
+                    pointRadius: 2
+                },
+                {
+                    label: 'Runge-Kutta 4',
+                    data: valoresRK4,
+                    borderColor: '#e74c3c',
+                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                    borderWidth: 2,
+                    pointRadius: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Comparación de Métodos'
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 't'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'y(t)'
+                        }
+                    }
+                }
+            }
+        });
+        {% endif %}
+    </script>
+</body>
+</html>

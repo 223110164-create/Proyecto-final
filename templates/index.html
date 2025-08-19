@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resolución de EDOs</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>Resolución de Ecuaciones Diferenciales Ordinarias</h1>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Configuración</h2>
+            <form action="/solve" method="POST">
+                <div class="form-group">
+                    <label for="ecuacion">Ecuación diferencial:</label>
+                    <select name="ecuacion" id="ecuacion">
+                        <option value="default">y' = y - t² + 1</option>
+                        <option value="exponential">y' = y</option>
+                        <option value="oscillation">y' = -y</option>
+                        <option value="custom">Personalizada</option>
+                    </select>
+                </div>
+                
+                <div id="custom-equation" style="display: none;">
+                    <label for="custom_eq">Ingrese la ecuación (use 'y' para la variable dependiente y 't' para la independiente):</label>
+                    <input type="text" name="custom_eq" id="custom_eq" placeholder="Ejemplo: y - t**2 + 1">
+                </div>
+                
+                <div class="form-group">
+                    <label for="y0">y0 (condición inicial):</label>
+                    <input type="text" name="y0" id="y0" value="1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="t0">t0 (inicio):</label>
+                    <input type="text" name="t0" id="t0" value="0" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tf">tf (fin):</label>
+                    <input type="text" name="tf" id="tf" value="2" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="h">h (paso):</label>
+                    <input type="text" name="h" id="h" value="0.1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="metodo">Método:</label>
+                    <select name="metodo" id="metodo">
+                        <option value="euler">Euler Mejorado</option>
+                        <option value="rk4">Runge-Kutta 4</option>
+                        <option value="both">Comparar ambos métodos</option>
+                    </select>
+                </div>
+                
+                <button type="submit">Resolver</button>
+            </form>
+        </div>
+        
+        <div class="card">
+            <h2>Información de los Métodos</h2>
+            
+            <div class="method-info" id="euler-info">
+                <h3>Método de Euler Mejorado</h3>
+                <p>El método de Euler mejorado (también conocido como método de Heun) es un método de segundo orden para resolver ecuaciones diferenciales ordinarias.</p>
+                <p>Fórmula: y<sub>n+1</sub> = y<sub>n</sub> + (h/2)(k<sub>1</sub> + k<sub>2</sub>)</p>
+                <p>Donde:</p>
+                <ul>
+                    <li>k<sub>1</sub> = f(t<sub>n</sub>, y<sub>n</sub>)</li>
+                    <li>k<sub>2</sub> = f(t<sub>n</sub> + h, y<sub>n</sub> + h·k<sub>1</sub>)</li>
+                </ul>
+            </div>
+            
+            <div class="method-info" id="rk4-info">
+                <h3>Método de Runge-Kutta de 4to orden</h3>
+                <p>El método de Runge-Kutta de cuarto orden es uno de los métodos más utilizados para resolver ecuaciones diferenciales ordinarias debido a su precisión.</p>
+                <p>Fórmula: y<sub>n+1</sub> = y<sub>n</sub> + (h/6)(k<sub>1</sub> + 2k<sub>2</sub> + 2k<sub>3</sub> + k<sub>4</sub>)</p>
+                <p>Donde:</p>
+                <ul>
+                    <li>k<sub>1</sub> = f(t<sub>n</sub>, y<sub>n</sub>)</li>
+                    <li>k<sub>2</sub> = f(t<sub>n</sub> + h/2, y<sub>n</sub> + h·k<sub>1</sub>/2)</li>
+                    <li>k<sub>3</sub> = f(t<sub>n</sub> + h/2, y<sub>n</sub> + h·k<sub>2</sub>/2)</li>
+                    <li>k<sub>4</sub> = f(t<sub>n</sub> + h, y<sub>n</sub> + h·k<sub>3</sub>)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Mostrar/ocultar campo de ecuación personalizada
+        document.getElementById('ecuacion').addEventListener('change', function() {
+            const customEqDiv = document.getElementById('custom-equation');
+            if (this.value === 'custom') {
+                customEqDiv.style.display = 'block';
+            } else {
+                customEqDiv.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
